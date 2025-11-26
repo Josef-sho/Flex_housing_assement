@@ -224,142 +224,170 @@ function HeaderNav() {
 }
 
 function Calendar2025() {
-  const [currentMonth, setCurrentMonth] = useState(0); // 0 = November, 1 = December
-  const [selectedDates, setSelectedDates] = useState({ checkIn: null, checkOut: null });
-  
-  const months = [
-    { name: 'November 2025', days: 30, startDay: 6 }, // November starts on Saturday (6)
-    { name: 'December 2025', days: 31, startDay: 1 }  // December starts on Monday (1)
-  ];
-  
-  const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  
-  // Available dates (mock data - dates that are not grayed out)
-  const availableDates = {
-    november: [26, 27, 28],
-    december: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  const MIN_STAY_NIGHTS = 3;
+  const initialMonth = useMemo(() => new Date(2026, 0, 1), []);
+  const [startMonth, setStartMonth] = useState(initialMonth);
+  const [selection, setSelection] = useState({ checkIn: null, checkOut: null });
+  const [infoMessage, setInfoMessage] = useState('');
+
+  const addMonths = (date, increment) => {
+    const clone = new Date(date.getFullYear(), date.getMonth(), 1);
+    clone.setMonth(clone.getMonth() + increment);
+    return clone;
   };
-  
-  const isAvailable = (month, day) => {
-    if (month === 0) return availableDates.november.includes(day);
-    if (month === 1) return availableDates.december.includes(day);
-    return false;
-  };
-  
-  const handleDateClick = (day, month) => {
-    if (!isAvailable(month, day)) return;
-    
-    if (!selectedDates.checkIn || (selectedDates.checkIn && selectedDates.checkOut)) {
-      setSelectedDates({ checkIn: { day, month }, checkOut: null });
-    } else {
-      setSelectedDates({ ...selectedDates, checkOut: { day, month } });
+
+  const formatMonthLabel = (date) =>
+    date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const formatDayLabel = (date) =>
+    date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  const differenceInDays = (end, start) =>
+    Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+
+  const buildMonthCells = (date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    const cells = [];
+
+    for (let i = 0; i < firstDay.getDay(); i++) {
+      cells.push(null);
     }
-  };
-  
-  const clearDates = () => {
-    setSelectedDates({ checkIn: null, checkOut: null });
-  };
-  
-  const renderMonth = (monthIndex) => {
-    const month = months[monthIndex];
-    const days = [];
-    
-    // Add empty cells for days before month starts
-    for (let i = 0; i < month.startDay; i++) {
-      days.push(<div key={`empty-${i}`} className="aspect-square" />);
+
+    for (let day = 1; day <= totalDays; day++) {
+      cells.push(new Date(year, month, day));
     }
-    
-    // Add days of the month
-    for (let day = 1; day <= month.days; day++) {
-      const available = isAvailable(monthIndex, day);
-      const isSelected = 
-        (selectedDates.checkIn?.day === day && selectedDates.checkIn?.month === monthIndex) ||
-        (selectedDates.checkOut?.day === day && selectedDates.checkOut?.month === monthIndex);
-      
-      days.push(
-        <button
-          key={day}
-          onClick={() => handleDateClick(day, monthIndex)}
-          disabled={!available}
-          className={`
-            aspect-square flex items-center justify-center text-sm font-medium rounded-full
-            transition-colors
-            ${!available ? 'text-gray-300 cursor-not-allowed' : 'text-[#112211] hover:bg-gray-100'}
-            ${isSelected ? 'bg-[#112211] text-white hover:bg-[#112211]' : ''}
-          `}
-        >
-          {day}
-        </button>
-      );
-    }
-    
-    return days;
+
+    return cells;
   };
-  
+
+  const visibleMonths = useMemo(() => [startMonth, addMonths(startMonth, 1)], [startMonth]);
+
+  const isSameDay = (a, b) =>
+    a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+  const isInRange = (date) => {
+    if (!selection.checkIn || !selection.checkOut) {
+      return false;
+    }
+    return date > selection.checkIn && date < selection.checkOut;
+  };
+
+  const handleDayClick = (date) => {
+    if (!selection.checkIn || selection.checkOut) {
+      setSelection({ checkIn: date, checkOut: null });
+      setInfoMessage(`Minimum stay is ${MIN_STAY_NIGHTS} nights`);
+      return;
+    }
+
+    if (date <= selection.checkIn) {
+      setSelection({ checkIn: date, checkOut: null });
+      setInfoMessage(`Minimum stay is ${MIN_STAY_NIGHTS} nights`);
+      return;
+    }
+
+    const nights = differenceInDays(date, selection.checkIn);
+    if (nights < MIN_STAY_NIGHTS) {
+      setInfoMessage(`Minimum stay is ${MIN_STAY_NIGHTS} nights`);
+      return;
+    }
+
+    setSelection({ ...selection, checkOut: date });
+    setInfoMessage('');
+  };
+
+  const clearSelection = () => {
+    setSelection({ checkIn: null, checkOut: null });
+    setInfoMessage('');
+  };
+
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-[#112211]">Available days</h2>
-      
-      <div className="space-y-8">
-        {/* Month Navigation */}
-        <div className="flex items-center justify-between gap-4">
-          <button
-            onClick={() => setCurrentMonth(Math.max(0, currentMonth - 1))}
-            className="p-2 rounded-full hover:bg-gray-100 disabled:opacity-30"
-            disabled={currentMonth === 0}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          
-          <div className="flex-1 grid grid-cols-2 gap-8">
-            {months.slice(currentMonth, currentMonth + 2).map((month, idx) => (
-              <div key={month.name}>
-                <h3 className="text-lg font-semibold text-[#112211] mb-4 text-center">
-                  {month.name}
-                </h3>
-                
-                {/* Week day headers */}
-                <div className="grid grid-cols-7 gap-1 mb-2">
-                  {weekDays.map(day => (
-                    <div key={day} className="text-xs font-semibold text-[#112211] text-center py-2">
-                      {day}
-                    </div>
-                  ))}
-                </div>
-                
-                {/* Calendar days */}
-                <div className="grid grid-cols-7 gap-1">
-                  {renderMonth(currentMonth + idx)}
-                </div>
-              </div>
-            ))}
-          </div>
-          
-          <button
-            onClick={() => setCurrentMonth(Math.min(0, currentMonth + 1))}
-            className="p-2 rounded-full hover:bg-gray-100 disabled:opacity-30"
-            disabled={currentMonth >= months.length - 2}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-        
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-          <p className="text-sm text-[#112211]">Select check-in and check-out dates</p>
-          <button
-            onClick={clearDates}
-            className="text-sm font-semibold text-[#112211] underline hover:no-underline"
-          >
-            Clear dates
-          </button>
-        </div>
+    <section className="rounded-[32px] border border-gray-200/50 bg-white p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-[#0C3D36] disabled:opacity-40"
+          onClick={() => setStartMonth(addMonths(startMonth, -1))}
+          disabled={startMonth.getMonth() <= 0 && startMonth.getFullYear() <= 2026}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 text-[#0C3D36]"
+          onClick={() => setStartMonth(addMonths(startMonth, 1))}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
       </div>
-    </div>
+
+      <div className="mt-6 grid gap-8 md:grid-cols-2">
+        {visibleMonths.map((monthDate) => (
+          <div key={monthDate.toISOString()}>
+            <h3 className="mb-4 text-center text-2xl font-semibold text-[#0C3D36]">
+              {formatMonthLabel(monthDate)}
+            </h3>
+            <div className="grid grid-cols-7 gap-2 text-center text-sm font-semibold text-[#70867B]">
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                <span key={day}>{day}</span>
+              ))}
+            </div>
+
+            <div className="mt-2 grid grid-cols-7 gap-2">
+              {buildMonthCells(monthDate).map((cell, index) =>
+                cell ? (
+                  <button
+                    key={cell.toISOString()}
+                    type="button"
+                    onClick={() => handleDayClick(cell)}
+                    className={`relative flex aspect-square items-center justify-center rounded-full text-sm font-semibold transition
+                      ${isSameDay(cell, selection.checkIn) || isSameDay(cell, selection.checkOut)
+                        ? 'bg-[#0C3D36] text-white'
+                        : isInRange(cell)
+                        ? 'bg-[#0C3D36]/10 text-[#0C3D36]'
+                        : 'text-[#0C3D36] hover:bg-[#0C3D36]/5'}
+                    `}
+                  >
+                    {cell.getDate()}
+                  </button>
+                ) : (
+                  <span key={`empty-${index}`} />
+                )
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+  {selection.checkIn && !selection.checkOut && (
+        <div className="mt-6 inline-flex items-center rounded-full bg-[#0C3D36] px-6 py-2 text-sm font-medium text-white">
+          {infoMessage}
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 pt-4 text-[#0C3D36]">
+        <div className="text-sm font-semibold">
+          {selection.checkIn
+            ? `Check-in: ${formatDayLabel(selection.checkIn)}${
+                selection.checkOut ? ` • Check-out: ${formatDayLabel(selection.checkOut)}` : ''
+              }`
+            : 'Select check-in and check-out dates'}
+        </div>
+        <button
+          type="button"
+          onClick={clearSelection}
+          className="rounded-full border border-gray-200/70 px-6 py-2 text-sm font-semibold text-[#0C3D36] hover:border-gray-300"
+        >
+          Clear dates
+        </button>
+      </div>
+    </section>
   );
 }
 
