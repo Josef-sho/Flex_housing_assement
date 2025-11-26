@@ -2,8 +2,8 @@ import Link from 'next/link';
 
 const sections = [
   { href: '/dashboard', label: 'Dashboard' },
-  { href: '/property', label: 'Property' }
-];
+  { href: '/property/1a-soho-loft', label: 'Property' }
+] as const;
 
 export default function HomePage() {
   return (
