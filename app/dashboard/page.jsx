@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { fetchGoogleReviews } from '@/lib/googleReviews';
 
 const INITIAL_PAYLOAD = {
   properties: [],
@@ -20,7 +21,9 @@ const DEFAULT_FILTERS = {
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
   { value: 'rating-desc', label: 'Rating: high to low' },
+  { value: 'rating-asc', label: 'Rating: low to high' },
   { value: 'category-desc', label: 'Category score' }
 ];
 
@@ -81,6 +84,10 @@ export default function DashboardPage() {
   const [selectedListingId, setSelectedListingId] = useState('');
   const [approvalState, setApprovalState] = useState({});
   const [approvalsHydrated, setApprovalsHydrated] = useState(false);
+  const [includeGoogle, setIncludeGoogle] = useState(false);
+  const [googleReviews, setGoogleReviews] = useState(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleError, setGoogleError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -148,6 +155,34 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    let mounted = true;
+    async function loadGoogleReviews() {
+      setGoogleLoading(true);
+      setGoogleError(null);
+      try {
+        const data = await fetchGoogleReviews();
+        if (!mounted) {
+          return;
+        }
+        setGoogleReviews(data);
+      } catch (err) {
+        if (!mounted) {
+          return;
+        }
+        setGoogleError(err?.message ?? 'Unable to fetch Google reviews.');
+      } finally {
+        if (mounted) {
+          setGoogleLoading(false);
+        }
+      }
+    }
+    loadGoogleReviews();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!approvalsHydrated || typeof window === 'undefined') {
       return;
     }
@@ -169,12 +204,47 @@ export default function DashboardPage() {
     [payload.properties, selectedListingId]
   );
 
-  const reviews = selectedProperty?.reviews ?? payload.properties.flatMap((property) => property.reviews);
+  const hostawayReviews = useMemo(() => {
+    const baseReviews =
+      selectedProperty?.reviews ?? payload.properties.flatMap((property) => property.reviews);
+    return baseReviews.map((review) => ({ ...review, source: 'hostaway' }));
+  }, [payload.properties, selectedProperty]);
+
+  const mappedGoogleReviews = useMemo(() => {
+    if (!googleReviews?.reviews?.length) {
+      return [];
+    }
+    return googleReviews.reviews.map((review, index) => ({
+      id: `google-${index}-${review.time ?? index}`,
+      listingId: selectedProperty?.listingId ?? 'google',
+      listingName: googleReviews.name ?? 'Google Reviews',
+      guest: review.author ?? 'Google reviewer',
+      review: review.text ?? '',
+      rating: typeof review.rating === 'number' ? review.rating : null,
+      categories: {},
+      submittedAt:
+        typeof review.time === 'number'
+          ? new Date(review.time * 1000).toISOString()
+          : new Date().toISOString(),
+      source: 'google',
+      approved: true
+    }));
+  }, [googleReviews, selectedProperty?.listingId]);
+
+  const combinedReviews = useMemo(() => {
+    if (!includeGoogle) {
+      return hostawayReviews;
+    }
+    return [...hostawayReviews, ...mappedGoogleReviews];
+  }, [hostawayReviews, mappedGoogleReviews, includeGoogle]);
 
   const sortedReviews = useMemo(() => {
-    const reviewsCopy = [...reviews];
+    const reviewsCopy = [...combinedReviews];
     if (sortBy === 'rating-desc') {
       return reviewsCopy.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+    }
+    if (sortBy === 'rating-asc') {
+      return reviewsCopy.sort((a, b) => (a.rating ?? Number.MAX_SAFE_INTEGER) - (b.rating ?? Number.MAX_SAFE_INTEGER));
     }
     if (sortBy === 'category-desc') {
       const category = filters.category || availableCategories[0];
@@ -184,10 +254,15 @@ export default function DashboardPage() {
       const getScore = (review) => review.categories[category] ?? -1;
       return reviewsCopy.sort((a, b) => getScore(b) - getScore(a));
     }
+    if (sortBy === 'oldest') {
+      return reviewsCopy.sort(
+        (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
+      );
+    }
     return reviewsCopy.sort(
       (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
     );
-  }, [reviews, sortBy, filters.category, availableCategories]);
+  }, [combinedReviews, sortBy, filters.category, availableCategories]);
 
   const propertyPerformance = useMemo(() => {
     if (!selectedProperty) {
@@ -221,6 +296,33 @@ export default function DashboardPage() {
       }))
       .sort((a, b) => new Date(a.day).getTime() - new Date(b.day).getTime());
   }, [sortedReviews]);
+
+  const ratingSparkline = useMemo(() => {
+    if (!ratingTrend.length) {
+      return null;
+    }
+    const values = ratingTrend.map((point) => point.average);
+    const maxValue = Math.max(...values);
+    const minValue = Math.min(...values);
+    const range = maxValue - minValue || 1;
+    const coordinates = ratingTrend.map((point, index) => {
+      const x =
+        ratingTrend.length === 1 ? 50 : (index / (ratingTrend.length - 1)) * 100;
+      const y = 60 - ((point.average - minValue) / range) * 60;
+      return {
+        x,
+        y,
+        label: point.day,
+        value: point.average
+      };
+    });
+    return {
+      coordinates,
+      polyline: coordinates.map((coord) => `${coord.x},${coord.y}`).join(' '),
+      min: minValue,
+      max: maxValue
+    };
+  }, [ratingTrend]);
 
   const handleFilterChange = (field, value) => {
     setFilters((current) => ({ ...current, [field]: value }));
@@ -349,7 +451,26 @@ export default function DashboardPage() {
               onChange={(event) => handleFilterChange('minRating', event.target.value)}
             />
           </label>
+          <div className="flex items-center gap-3 rounded border border-gray-200 p-3 text-sm text-gray-600">
+            <label htmlFor="include-google" className="flex flex-1 flex-col gap-0.5">
+              Include Google Reviews
+              <span className="text-xs text-gray-500">
+                Merge Google public reviews into the table view
+              </span>
+            </label>
+            <input
+              id="include-google"
+              type="checkbox"
+              className="h-4 w-4"
+              disabled={googleLoading || !!googleError || !googleReviews?.reviews?.length}
+              checked={includeGoogle}
+              onChange={(event) => setIncludeGoogle(event.target.checked)}
+            />
+          </div>
         </div>
+        {googleError && (
+          <p className="mt-3 text-xs text-red-600">Google reviews unavailable: {googleError}</p>
+        )}
       </section>
 
       <section className="rounded-lg border border-dashed border-gray-200 p-6">
@@ -402,6 +523,25 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
+        {googleReviews && (
+          <div className="mt-6 rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
+            <p className="text-xs uppercase text-gray-500">Google rating summary</p>
+            {googleLoading ? (
+              <p className="text-sm text-gray-500">Loading Google data…</p>
+            ) : googleError ? (
+              <p className="text-sm text-red-600">Unable to load Google reviews.</p>
+            ) : (
+              <div className="mt-3 flex items-center gap-4 text-sm text-gray-700">
+                <span className="text-2xl font-semibold text-[#112211]">
+                  {googleReviews?.averageRating ?? '—'}
+                </span>
+                <span className="text-gray-500">
+                  Based on {googleReviews?.reviews?.length ?? 0} Google public reviews
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="rounded-lg border border-dashed border-gray-200 p-6">
@@ -414,22 +554,41 @@ export default function DashboardPage() {
         <div className="grid gap-6 md:grid-cols-2">
           <div className="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
             <p className="text-xs uppercase text-gray-500">Rating over time</p>
-            <div className="mt-4 flex h-40 items-end gap-2">
-              {ratingTrend.length ? (
-                ratingTrend.map((point) => (
-                  <div key={point.day} className="flex flex-col items-center gap-2 text-xs text-gray-500">
-                    <div
-                      className="w-8 rounded-t bg-brand-500"
-                      style={{ height: `${(point.average / 10) * 100}%` }}
-                      title={`${point.average.toFixed(2)} / 10`}
-                    />
-                    <span>{formatDate(point.day, false)}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-gray-500">Not enough data.</p>
-              )}
-            </div>
+            {ratingSparkline ? (
+              <div className="mt-4 space-y-3">
+                <svg
+                  viewBox="0 0 100 60"
+                  preserveAspectRatio="none"
+                  className="h-32 w-full text-brand-500"
+                >
+                  <polyline
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    points={ratingSparkline.polyline}
+                  />
+                  {ratingSparkline.coordinates.map((coord) => (
+                    <circle
+                      key={coord.label}
+                      cx={coord.x}
+                      cy={coord.y}
+                      r="1.5"
+                      fill="currentColor"
+                    >
+                      <title>{`${formatDate(coord.label, false)} · ${coord.value.toFixed(2)}`}</title>
+                    </circle>
+                  ))}
+                </svg>
+                <div className="flex items-center justify-between text-xs text-gray-500">
+                  <span>{formatDate(ratingTrend[0].day, false)}</span>
+                  <span>Min {ratingSparkline.min.toFixed(1)}</span>
+                  <span>Max {ratingSparkline.max.toFixed(1)}</span>
+                  <span>{formatDate(ratingTrend[ratingTrend.length - 1].day, false)}</span>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-gray-500">Not enough data.</p>
+            )}
           </div>
           <div className="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
             <p className="text-xs uppercase text-gray-500">Category scores</p>
@@ -509,14 +668,24 @@ export default function DashboardPage() {
               )}
               {!loading &&
                 sortedReviews.map((review) => {
-                  const key = buildReviewKey(review);
-                  const approved = approvalState[key] ?? false;
+                  const key = review.source === 'google' ? review.id : buildReviewKey(review);
+                  const isGoogleReview = review.source === 'google';
+                  const approved = isGoogleReview ? true : approvalState[key] ?? false;
                   return (
                     <tr key={key} className="border-t">
                       <td className="px-4 py-3 font-medium text-gray-900">
                         <div className="flex flex-col">
                           <span>{review.guest}</span>
                           <span className="text-xs text-gray-500">{review.listingName}</span>
+                          <span
+                            className={`mt-1 w-fit rounded-full border px-2 text-[10px] uppercase ${
+                              isGoogleReview
+                                ? 'border-yellow-500 text-yellow-700'
+                                : 'border-brand-500 text-brand-700'
+                            }`}
+                          >
+                            {isGoogleReview ? 'Google' : 'Hostaway'}
+                          </span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-gray-600">{review.review}</td>
@@ -532,6 +701,7 @@ export default function DashboardPage() {
                           type="button"
                           role="switch"
                           aria-checked={approved}
+                          disabled={isGoogleReview}
                           className={`inline-flex h-6 w-12 items-center rounded-full border transition ${
                             approved
                               ? 'border-brand-600 bg-brand-500'
@@ -546,7 +716,7 @@ export default function DashboardPage() {
                           />
                         </button>
                         <p className="mt-1 text-xs text-gray-500">
-                          approved: {approved ? 'true' : 'false'}
+                          {isGoogleReview ? 'Source: Google' : `approved: ${approved ? 'true' : 'false'}`}
                         </p>
                       </td>
                     </tr>
