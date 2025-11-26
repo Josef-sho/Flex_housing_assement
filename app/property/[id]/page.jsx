@@ -929,18 +929,18 @@ export default function PropertyPage({ params }) {
           </div>
         </div>
       </div>
-      <footer className="mt-16 border-t border-gray-200 bg-[#f8f9f8]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-10 text-[#112211] lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#0C3D36] text-white text-2xl font-semibold">
-              FL
-            </div>
-            <div className="flex flex-col gap-2 text-sm font-medium">
-              <button className="text-left hover:underline">Privacy Policy</button>
-              <button className="text-left hover:underline">Terms and conditions</button>
-            </div>
+      <footer className="mt-16 border-t border-gray-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-8 px-6 py-10 text-[#0C3D36]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#0C3D36] text-2xl font-semibold text-white">
+            FL
           </div>
-          <div className="flex flex-col gap-4 text-sm font-medium text-[#0C3D36] sm:flex-row sm:items-center sm:gap-8">
+
+          <div className="flex flex-wrap items-center gap-6 text-base font-medium text-[#112211]">
+            <button className="hover:underline">Privacy Policy</button>
+            <button className="hover:underline">Terms and conditions</button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 text-base font-medium text-[#112211]">
             <div className="flex items-center gap-2">
               <Phone className="h-5 w-5" strokeWidth={1.6} />
               <span>+44 7723 745646</span>
