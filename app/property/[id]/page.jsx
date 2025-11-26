@@ -12,7 +12,16 @@ import {
   Wifi,
   Calendar,
   Users,
-  Grid3x3
+  Grid3x3,
+  Phone,
+  Mail,
+  Clock3,
+  UserRound,
+  Baby,
+  PawPrint,
+  PartyPopper,
+  CigaretteOff,
+  Info
 } from 'lucide-react';
 import { fetchGoogleReviews } from '@/lib/googleReviews';
 
@@ -41,13 +50,19 @@ const MOCK_PROPERTY = {
   guests: 5,
   bedrooms: 2,
   bathrooms: 2,
-  description: `This apartment in Acton is in a great location, with plenty of local shops, cafes, and good transport links. It's a spacious unit with all the amenities you need for a comfortable stay. I've made sure everything is top quality, so you can relax and enjoy your time here. The area is perfect for both business and leisure travelers, offering easy access to central London while maintaining a peaceful residential atmosphere. The apartment features modern furnishings, a fully equipped kitchen, comfortable bedding, and high-speed WiFi throughout.`,
+  description: `This apartment in Acton sits close to shops, groceries, cafes, gyms, and bus routes. You reach Acton Town or Acton Central in a short walk, so travel to central London takes little time.
+
+The unit offers strong space for one or two people. You get a clean living area, steady heating, and reliable hot water. The kitchen includes an oven, microwave, fridge, cookware, plates, and all basic tools you need for daily meals. The bedroom has firm bedding, fresh linens, and blackout curtains for solid sleep. The bathroom has a strong shower and enough storage for your items.
+
+You get fast WiFi, a work desk, and multiple charging points. The building has secure entry and quiet hallways. Parking options and local delivery services are nearby.
+
+The area fits short work trips or longer stays. You move fast across London without dealing with noise or crowds at home. The apartment gives you a steady place to rest, work, or plan your day`,
   images: [
-    'https://picsum.photos/800/600?random=1',
-    'https://picsum.photos/400/300?random=2',
-    'https://picsum.photos/400/300?random=3',
-    'https://picsum.photos/400/300?random=4',
-    'https://picsum.photos/400/300?random=5'
+    'https://www.sahararealestate.com.au/wp-content/uploads/2016/08/pexels-photo-279719-1.jpeg',
+    'https://kitchensolvers.com/gulfcoast/wp-content/uploads/sites/29/2020/09/pexels-terry-magallanes-2635038.jpg',
+    'https://images.unsplash.com/photo-1721149122657-7b5440f39160?fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8c3VidXJiYW4lMjBob3VzZXxlbnwwfHwwfHx8MA%3D%3D&ixlib=rb-4.1.0&q=60&w=3000',
+    'https://www.thespruce.com/thmb/DslSmsriR4hhiPpF3jdtD2utMKc%3D/1500x0/filters%3Ano_upscale%28%29%3Amax_bytes%28150000%29%3Astrip_icc%28%29/pexels-burst-545012-2c99b8d2097c4fe4b990ffb1aa53a9fa.jpg',
+    'https://plus.unsplash.com/premium_photo-1661926736128-f2b643f91d1e?fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bW9kZXJuJTIwbGl2aW5nJTIwcm9vbXxlbnwwfHwwfHx8MA%3D%3D&ixlib=rb-4.1.0&q=60&w=3000'
   ],
   totalPhotos: 18,
   amenities: [
@@ -60,6 +75,40 @@ const MOCK_PROPERTY = {
     { label: 'Chef-friendly space', icon: 'dining' }
   ]
 };
+
+const ALL_AMENITIES = {
+  heading: 'General',
+  items: [
+    'Free WiFi',
+    'Internet',
+    'Private living room',
+    'Essentials',
+    'Towels',
+    'Washing Machine',
+    'Iron',
+    'Hair Dryer',
+    'Wireless',
+    'Elevator',
+    'Heating',
+    'Shampoo',
+    'Hangers',
+    'TV',
+    'Iron board',
+    'Linens',
+    'Hot water'
+  ]
+};
+
+const HOUSE_RULES = [
+  { icon: Clock3, label: 'Check-in', value: '3:00 pm' },
+  { icon: Clock3, label: 'Check-out', value: '10:00 am' },
+  { icon: UserRound, label: 'Children', value: 'Allowed' },
+  { icon: Baby, label: 'Infants', value: 'Allowed' },
+  { icon: PawPrint, label: 'Pets', value: 'Not allowed' },
+  { icon: PartyPopper, label: 'Parties & events', value: 'Not allowed' },
+  { icon: CigaretteOff, label: 'Smoking inside', value: 'Not allowed' }
+];
+const HOUSE_RULES_NOTE = 'Quiet hours from 11:00 pm to 8:00 am. Please respect the neighbors and building policies.';
 
 const formatReviewDate = (value) => {
   if (!value) return '—';
@@ -96,7 +145,7 @@ function StarRating({ rating, showNumber = false, size = 'sm' }) {
       {[...Array(5)].map((_, i) => (
         <Star
           key={i}
-          className={`${sizeClass} ${i < stars ? 'fill-[#FFB100] text-[#FFB100]' : 'fill-none text-gray-300'}`}
+          className={`${sizeClass} ${i < stars ? 'fill-[#112211] text-[#112211]' : 'fill-none text-gray-300'}`}
         />
       ))}
       {showNumber && <span className="ml-1 text-sm font-medium">{rating ? (rating / 2).toFixed(2) : '—'}</span>}
@@ -174,51 +223,247 @@ function HeaderNav() {
   );
 }
 
-function BookingCard() {
-  const [guests, setGuests] = useState(1);
+function Calendar2025() {
+  const [currentMonth, setCurrentMonth] = useState(0); // 0 = November, 1 = December
+  const [selectedDates, setSelectedDates] = useState({ checkIn: null, checkOut: null });
+  
+  const months = [
+    { name: 'November 2025', days: 30, startDay: 6 }, // November starts on Saturday (6)
+    { name: 'December 2025', days: 31, startDay: 1 }  // December starts on Monday (1)
+  ];
+  
+  const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  
+  // Available dates (mock data - dates that are not grayed out)
+  const availableDates = {
+    november: [26, 27, 28],
+    december: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+  };
+  
+  const isAvailable = (month, day) => {
+    if (month === 0) return availableDates.november.includes(day);
+    if (month === 1) return availableDates.december.includes(day);
+    return false;
+  };
+  
+  const handleDateClick = (day, month) => {
+    if (!isAvailable(month, day)) return;
+    
+    if (!selectedDates.checkIn || (selectedDates.checkIn && selectedDates.checkOut)) {
+      setSelectedDates({ checkIn: { day, month }, checkOut: null });
+    } else {
+      setSelectedDates({ ...selectedDates, checkOut: { day, month } });
+    }
+  };
+  
+  const clearDates = () => {
+    setSelectedDates({ checkIn: null, checkOut: null });
+  };
+  
+  const renderMonth = (monthIndex) => {
+    const month = months[monthIndex];
+    const days = [];
+    
+    // Add empty cells for days before month starts
+    for (let i = 0; i < month.startDay; i++) {
+      days.push(<div key={`empty-${i}`} className="aspect-square" />);
+    }
+    
+    // Add days of the month
+    for (let day = 1; day <= month.days; day++) {
+      const available = isAvailable(monthIndex, day);
+      const isSelected = 
+        (selectedDates.checkIn?.day === day && selectedDates.checkIn?.month === monthIndex) ||
+        (selectedDates.checkOut?.day === day && selectedDates.checkOut?.month === monthIndex);
+      
+      days.push(
+        <button
+          key={day}
+          onClick={() => handleDateClick(day, monthIndex)}
+          disabled={!available}
+          className={`
+            aspect-square flex items-center justify-center text-sm font-medium rounded-full
+            transition-colors
+            ${!available ? 'text-gray-300 cursor-not-allowed' : 'text-[#112211] hover:bg-gray-100'}
+            ${isSelected ? 'bg-[#112211] text-white hover:bg-[#112211]' : ''}
+          `}
+        >
+          {day}
+        </button>
+      );
+    }
+    
+    return days;
+  };
   
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-lg sticky top-6">
-      <p className="text-sm text-gray-600 mb-4">
-        Select dates and number of guests to see the total price per night
-      </p>
+    <div className="space-y-6">
+      <h2 className="text-2xl font-semibold text-[#112211]">Available days</h2>
       
-      <div className="space-y-3 mb-6">
-        {/* Date Picker */}
-        <button className="w-full flex items-center gap-3 px-4 py-3 border border-gray-300 rounded-lg hover:border-gray-400 transition-colors">
-          <Calendar className="w-5 h-5 text-gray-500" />
-          <span className="text-gray-500">Select Dates</span>
-        </button>
+      <div className="space-y-8">
+        {/* Month Navigation */}
+        <div className="flex items-center justify-between gap-4">
+          <button
+            onClick={() => setCurrentMonth(Math.max(0, currentMonth - 1))}
+            className="p-2 rounded-full hover:bg-gray-100 disabled:opacity-30"
+            disabled={currentMonth === 0}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          
+          <div className="flex-1 grid grid-cols-2 gap-8">
+            {months.slice(currentMonth, currentMonth + 2).map((month, idx) => (
+              <div key={month.name}>
+                <h3 className="text-lg font-semibold text-[#112211] mb-4 text-center">
+                  {month.name}
+                </h3>
+                
+                {/* Week day headers */}
+                <div className="grid grid-cols-7 gap-1 mb-2">
+                  {weekDays.map(day => (
+                    <div key={day} className="text-xs font-semibold text-[#112211] text-center py-2">
+                      {day}
+                    </div>
+                  ))}
+                </div>
+                
+                {/* Calendar days */}
+                <div className="grid grid-cols-7 gap-1">
+                  {renderMonth(currentMonth + idx)}
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <button
+            onClick={() => setCurrentMonth(Math.min(0, currentMonth + 1))}
+            className="p-2 rounded-full hover:bg-gray-100 disabled:opacity-30"
+            disabled={currentMonth >= months.length - 2}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
         
-        {/* Guest Selector */}
-        <div className="flex items-center gap-3 px-4 py-3 border border-gray-300 rounded-lg">
-          <Users className="w-5 h-5 text-gray-500" />
-          <input 
-            type="number" 
-            min="1" 
-            value={guests}
-            onChange={(e) => setGuests(e.target.value)}
-            className="flex-1 outline-none text-gray-700"
-          />
+        {/* Footer */}
+        <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+          <p className="text-sm text-[#112211]">Select check-in and check-out dates</p>
+          <button
+            onClick={clearDates}
+            className="text-sm font-semibold text-[#112211] underline hover:no-underline"
+          >
+            Clear dates
+          </button>
         </div>
       </div>
-      
-      <button className="w-full bg-[#112211] hover:bg-[#1a3329] text-white py-3 rounded-lg font-medium transition-colors">
-        Send Inquiry
-      </button>
     </div>
   );
 }
 
-function PropertyReviews({ reviews }) {
+function BookingCard() {
+  const [guests, setGuests] = useState(1);
+  const [showCalendar, setShowCalendar] = useState(false);
+  
+    return (
+      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-lg sticky top-6">
+        <p className="text-center text-xs text-gray-600 mb-4">
+        Select dates and number of guests to see the total price per night
+      </p>
+      
+        <div className="mb-6 flex items-center gap-4">
+          {/* Date Picker */}
+          <button
+            onClick={() => setShowCalendar(!showCalendar)}
+            className="flex w-1/2 items-center gap-3 rounded-full border border-[#e1e8e4] bg-white px-5 py-2 text-left text-[#0C3D36]/80 shadow-sm transition hover:border-[#0C3D36]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f5f8f6]/70">
+              <Calendar className="w-5 h-5" strokeWidth={1.5} />
+            </span>
+            <span className="text-base font-medium text-[#0C3D36]/80">Select Dates</span>
+          </button>
+
+          {/* Guest Selector */}
+          <div className="flex w-1/2 items-center gap-3 rounded-full border border-[#e1e8e4] bg-white px-5 py-2 shadow-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f5f8f6]/70 text-[#0C3D36]/80">
+              <Users className="w-5 h-5" strokeWidth={1.5} />
+            </span>
+            <input
+              type="number"
+              min="1"
+              value={guests}
+              onChange={(e) => setGuests(e.target.value)}
+              className="flex-1 border-none bg-transparent text-base font-medium text-[#0C3D36]/80 outline-none"
+            />
+          </div>
+      </div>
+      
+       <button className="w-full rounded-full border border-[#dbe4df] bg-white py-3 text-base font-semibold text-[#0C3D36] transition hover:border-[#0C3D36]">
+        Send Inquiry
+      </button>
+      
+      {/* Calendar Modal/Dropdown */}
+      {showCalendar && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-semibold text-[#112211]">Select dates</h2>
+              <button
+                onClick={() => setShowCalendar(false)}
+                className="p-2 hover:bg-gray-100 rounded-full"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <Calendar2025 />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PropertyReviews({ reviews, onShowAll }) {
   const [expanded, setExpanded] = useState({});
-  const [showAll, setShowAll] = useState(false);
+  const handleShowAll = typeof onShowAll === 'function' ? onShowAll : () => {};
 
   const toggle = (id) => {
     setExpanded((current) => ({ ...current, [id]: !current[id] }));
   };
 
-  const displayedReviews = showAll ? reviews.items : reviews.items.slice(0, 5);
+  const renderReviewCard = (rev) => {
+    const isLong = rev.text.length > 200;
+    const isExpanded = !!expanded[rev.id];
+    const text = !isLong || isExpanded ? rev.text : `${rev.text.slice(0, 200).trim()}…`;
+
+    return (
+      <div key={rev.id} className="space-y-2">
+        <div className="flex items-center gap-3">
+          <StarRating rating={rev.rating} />
+          <span className="text-gray-400">•</span>
+          <span className="font-medium text-[#112211]">{rev.guestName}</span>
+          <span className="text-gray-400">•</span>
+          <span className="text-gray-600">{rev.date}</span>
+        </div>
+        <p className="text-[#374151] leading-relaxed">{text}</p>
+        {isLong && (
+          <button
+            type="button"
+            className="text-[#112211] font-medium underline hover:no-underline"
+            onClick={() => toggle(rev.id)}
+          >
+            {isExpanded ? 'Show less' : 'Show more'}
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const displayedReviews = reviews.items.slice(0, 5);
 
   return (
     <section className="mt-12 pt-8 border-t border-gray-200">
@@ -237,46 +482,12 @@ function PropertyReviews({ reviews }) {
         </p>
       ) : (
         <>
-          <div className="grid gap-8">
-            {displayedReviews.map((rev) => {
-              const isLong = rev.text.length > 200;
-              const isExpanded = !!expanded[rev.id];
-              const text = !isLong || isExpanded ? rev.text : `${rev.text.slice(0, 200).trim()}…`;
-
-              return (
-                <div key={rev.id} className="space-y-3">
-              <div className="flex items-center gap-3">
-                    <StarRating rating={rev.rating} />
-                    <span className="text-gray-400">•</span>
-                    <span className="font-medium text-[#112211]">{rev.guestName}</span>
-                    <span className="text-gray-400">•</span>
-                    <span className="text-gray-600">{rev.date}</span>
-                  </div>
-                  
-                  {rev.title && (
-                    <h3 className="font-semibold text-[#112211]">{rev.title}</h3>
-                  )}
-                  
-                  <p className="text-[#374151] leading-relaxed">{text}</p>
-                  
-                  {isLong && (
-                    <button
-                      type="button"
-                      className="text-[#112211] font-medium underline hover:no-underline"
-                      onClick={() => toggle(rev.id)}
-                    >
-                      {isExpanded ? 'Show less' : 'Show more'}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <div className="grid gap-8">{displayedReviews.map(renderReviewCard)}</div>
           
-          {reviews.count > 5 && !showAll && (
+          {reviews.count > 5 && (
             <button
-              onClick={() => setShowAll(true)}
-              className="mt-8 px-6 py-3 border-2 border-[#112211] text-[#112211] rounded-lg font-medium hover:bg-[#112211] hover:text-white transition-colors"
+              onClick={handleShowAll}
+              className="mt-8 rounded-full border border-gray-200/80 px-6 py-2 text-sm font-semibold text-[#0C3D36]/80 hover:border-gray-300"
             >
               Show all {reviews.count} reviews
             </button>
@@ -294,10 +505,14 @@ export default function PropertyPage({ params }) {
   const [reviews, setReviews] = useState([]);
   const [propertyMeta, setPropertyMeta] = useState(null);
   const [approvals, setApprovals] = useState({});
-  const [showFullDescription, setShowFullDescription] = useState(false);
   const [googleReviews, setGoogleReviews] = useState(null);
   const [googleError, setGoogleError] = useState(null);
   const [googleLoading, setGoogleLoading] = useState(true);
+  const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
+  const [isAmenitiesModalOpen, setIsAmenitiesModalOpen] = useState(false);
+  const [isHouseRulesModalOpen, setIsHouseRulesModalOpen] = useState(false);
+  const [showAllModal, setShowAllModal] = useState(false);
+  const [modalExpanded, setModalExpanded] = useState({});
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -415,8 +630,43 @@ export default function PropertyPage({ params }) {
     ...MOCK_PROPERTY,
     title: propertyMeta?.listingName ?? MOCK_PROPERTY.title
   };
-  const descriptionPreview = property.description.slice(0, 180);
+  const descriptionPreview = property.description.slice(0, 220);
   const hasMoreDescription = property.description.length > 180;
+  const previewText = hasMoreDescription ? `${descriptionPreview}…` : property.description;
+
+  const toggleModalReview = (id) => {
+    setModalExpanded((current) => ({ ...current, [id]: !current[id] }));
+  };
+
+  const renderModalReviewCard = (review) => {
+    const isLong = review.text.length > 200;
+    const isExpanded = !!modalExpanded[review.id];
+    const text = !isLong || isExpanded ? review.text : `${review.text.slice(0, 200).trim()}…`;
+
+    return (
+      <div key={review.id} className="rounded-3xl border border-gray-100/70 p-5 shadow-[0_4px_20px_rgba(12,61,54,0.08)]">
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+            <StarRating rating={review.rating} />
+            <span className="text-gray-400">•</span>
+            <span className="font-medium text-[#112211]">{review.guestName}</span>
+            <span className="text-gray-400">•</span>
+            <span className="text-gray-600">{review.date}</span>
+          </div>
+          <p className="text-[#374151] leading-relaxed">{text}</p>
+          {isLong && (
+            <button
+              type="button"
+              className="text-[#112211] font-medium underline hover:no-underline"
+              onClick={() => toggleModalReview(review.id)}
+            >
+              {isExpanded ? 'Show less' : 'Show more'}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   if (loading) {
     return (
@@ -438,21 +688,16 @@ export default function PropertyPage({ params }) {
         />
         
         {/* Main Content Grid */}
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[2fr,1fr]">
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           {/* Left Column - Property Details */}
           <div className="lg:col-span-1">
             {/* Property Header */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-sm text-[#374151]">
-                <span>Flex Living</span>
-                <span className="text-gray-300">•</span>
-                <span>Verified listing</span>
-              </div>
-              <h1 className="text-3xl font-semibold text-[#112211]">
+            <div className="space-y-3">
+              <h1 className="text-[26px] font-semibold leading-tight text-[#112211]">
                 {property.title}
               </h1>
               
-              <div className="flex items-center gap-2 text-[#374151]">
+              <div className="flex items-center gap-2 text-base text-[#374151]">
                 <span>{property.type}</span>
                 <span>•</span>
                 <span>{property.guests} guests</span>
@@ -463,7 +708,7 @@ export default function PropertyPage({ params }) {
               </div>
               
               <div className="flex items-center gap-2">
-                <Star className="w-5 h-5 fill-[#FFB100] text-[#FFB100]" />
+                <Star className="w-[18px] h-[18px] fill-[#112211] text-[#112211]" />
                 <span className="font-semibold text-[#112211]">{summary.avgRating}</span>
                 <span className="text-gray-400">•</span>
                 <button className="text-[#112211] underline font-medium hover:no-underline">
@@ -473,18 +718,14 @@ export default function PropertyPage({ params }) {
             </div>
             
             {/* Description */}
-            <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <p className="text-[#374151] leading-relaxed text-lg">
-                {showFullDescription || !hasMoreDescription 
-                  ? property.description 
-                  : `${descriptionPreview}…`}
-              </p>
+            <div className="mt-6 max-w-[600px]">
+              <p className="text-[#374151] text-base leading-relaxed">{previewText}</p>
               {hasMoreDescription && (
                 <button
-                  onClick={() => setShowFullDescription(!showFullDescription)}
-                  className="mt-2 text-[#112211] font-medium underline hover:no-underline"
+                  onClick={() => setIsDescriptionModalOpen(true)}
+                  className="mt-4 inline-flex rounded-full border border-gray-200/80 px-6 py-2 text-sm font-semibold text-[#0C3D36]/80 hover:border-gray-300"
                 >
-                  {showFullDescription ? 'Show less' : 'Show more'}
+                  Show more
                 </button>
               )}
             </div>
@@ -502,13 +743,67 @@ export default function PropertyPage({ params }) {
                   );
                 })}
               </div>
-              <button className="mt-6 rounded-full border border-gray-300 px-6 py-2 text-sm font-medium text-[#0C3D36]">
+              <button
+                className="mt-6 rounded-full border border-gray-200/80 px-6 py-2 text-sm font-medium text-[#0C3D36]/80 hover:border-gray-300"
+                onClick={() => setIsAmenitiesModalOpen(true)}
+              >
                 Show all {(property.amenities ?? []).length} amenities
               </button>
             </div>
 
+            <div className="mt-12 border-t border-gray-200 pt-8">
+              <h2 className="text-2xl font-semibold text-[#112211] mb-4">Available days</h2>
+              <div className="rounded-3xl border border-transparent bg-white p-6">
+                <div className="grid gap-6 sm:grid-cols-2">
+                  {['November 2025', 'December 2025'].map((month, index) => (
+                    <div key={month}>
+                      <div className="mb-4 flex items-center justify-between text-xl font-semibold text-[#0C3D36]">
+                        {index === 0 ? <span>←</span> : <span />}
+                        <span>{month}</span>
+                        {index === 1 ? <span>→</span> : <span />}
+                      </div>
+                      <table className="w-full text-center text-sm text-[#0C3D36]">
+                        <thead className="text-xs uppercase text-gray-400">
+                          <tr>
+                            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                              <th key={day} className="py-1 font-medium">
+                                {day}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="text-gray-500">
+                          {[0, 1, 2, 3, 4].map((row) => (
+                            <tr key={row}>
+                              {[0, 1, 2, 3, 4, 5, 6].map((col) => (
+                                <td key={`${row}-${col}`} className="py-1 text-sm">
+                                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full">
+                                    {index === 0 && row === 3 && col === 4 ? (
+                                      <span className="font-semibold text-[#0C3D36]">26</span>
+                                    ) : (
+                                      <span className="text-gray-300">•</span>
+                                    )}
+                                  </span>
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm text-[#0C3D36]">
+                  <p>Select check-in and check-out dates</p>
+                  <button className="rounded-full border border-gray-200/80 px-6 py-2 font-semibold text-[#0C3D36]/80 hover:border-gray-300">
+                    Clear dates
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Reviews */}
-            <PropertyReviews reviews={reviewsPayload} />
+            <PropertyReviews reviews={reviewsPayload} onShowAll={() => setShowAllModal(true)} />
 
             <section className="mt-12 border-t border-gray-200 pt-8">
               <h2 className="text-2xl font-semibold text-[#112211]">External Reviews (Google)</h2>
@@ -544,6 +839,60 @@ export default function PropertyPage({ params }) {
                 </div>
               )}
             </section>
+
+            <section className="mt-12 border-t border-gray-200 pt-8">
+              <div className="rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                <iframe
+                  title="Property location map"
+                  src="https://www.openstreetmap.org/export/embed.html?bbox=-0.1051%2C51.509%2C-0.068%2C51.532&layer=mapnik&marker=51.522%2C-0.083"
+                  className="h-80 w-full"
+                  loading="lazy"
+                />
+                <div className="bg-gray-50 px-4 py-2 text-center text-xs text-gray-500">
+                  Leaflet © OpenStreetMap contributors
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-12 border-t border-gray-200 pt-8">
+              <h2 className="text-2xl font-semibold text-[#112211]">Good to know</h2>
+              <div className="mt-6 space-y-10">
+                <div>
+                  <h3 className="text-lg font-semibold text-[#0C3D36]">House Rules</h3>
+                  <div className="mt-4 grid gap-6 text-[#112211] sm:grid-cols-2">
+                    <div>
+                      <p className="text-sm text-gray-500">Check-in</p>
+                      <p className="text-lg font-medium">3:00 pm</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Check-out</p>
+                      <p className="text-lg font-medium">10:00 am</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Pets</p>
+                      <p className="text-lg font-medium">Not allowed</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Smoking</p>
+                      <p className="text-lg font-medium">Not allowed indoors</p>
+                    </div>
+                  </div>
+                  <button
+                    className="mt-6 rounded-full border border-gray-300 px-6 py-2 text-sm font-semibold text-[#0C3D36] hover:border-gray-400"
+                    onClick={() => setIsHouseRulesModalOpen(true)}
+                  >
+                    Show more
+                  </button>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-[#0C3D36]">Cancellation policy</h3>
+                  <p className="mt-3 text-base text-[#374151]">
+                    100% refund when cancelled at least 14 days before arrival. 50% refund up to 7 days before arrival.
+                  </p>
+                </div>
+              </div>
+            </section>
           </div>
           
           {/* Right Column - Booking Card */}
@@ -552,6 +901,137 @@ export default function PropertyPage({ params }) {
           </div>
         </div>
       </div>
+      <footer className="mt-16 border-t border-gray-200 bg-[#f8f9f8]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-10 text-[#112211] lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#0C3D36] text-white text-2xl font-semibold">
+              FL
+            </div>
+            <div className="flex flex-col gap-2 text-sm font-medium">
+              <button className="text-left hover:underline">Privacy Policy</button>
+              <button className="text-left hover:underline">Terms and conditions</button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4 text-sm font-medium text-[#0C3D36] sm:flex-row sm:items-center sm:gap-8">
+            <div className="flex items-center gap-2">
+              <Phone className="h-5 w-5" strokeWidth={1.6} />
+              <span>+44 7723 745646</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Mail className="h-5 w-5" strokeWidth={1.6} />
+              <span>info@theflexliving.com</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+      {isDescriptionModalOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[32px] bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,0.25)]">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <h3 className="text-2xl font-semibold text-[#0C3D36]">About this property</h3>
+              <button
+                type="button"
+                className="text-2xl text-gray-400 hover:text-gray-600"
+                onClick={() => setIsDescriptionModalOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="max-h-[60vh] space-y-4 overflow-y-auto text-base leading-relaxed text-[#1F2D2B]">
+              {property.description
+                .split('\n')
+                .filter((paragraph) => paragraph.trim().length > 0)
+                .map((paragraph, index) => (
+                  <p key={index}>{paragraph.trim()}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {isAmenitiesModalOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[32px] bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,0.25)]">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <h3 className="text-2xl font-semibold text-[#0C3D36]">Amenities</h3>
+              <button
+                type="button"
+                className="text-2xl text-gray-400 hover:text-gray-600"
+                onClick={() => setIsAmenitiesModalOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="max-h-[60vh] space-y-4 overflow-y-auto text-[#112211]">
+              <div>
+                <p className="text-sm font-semibold uppercase text-gray-500">{ALL_AMENITIES.heading}</p>
+                <ul className="mt-3 space-y-2">
+                  {ALL_AMENITIES.items.map((item) => (
+                    <li key={item} className="text-base">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {isHouseRulesModalOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[32px] bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,0.25)]">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <h3 className="text-2xl font-semibold text-[#0C3D36]">House Rules</h3>
+              <button
+                type="button"
+                className="text-2xl text-gray-400 hover:text-gray-600"
+                onClick={() => setIsHouseRulesModalOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="max-h-[65vh] space-y-4 overflow-y-auto">
+              {HOUSE_RULES.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex items-center justify-between gap-4 rounded-2xl border border-gray-100 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f1f5f3] text-[#0C3D36]">
+                      <Icon className="h-5 w-5" strokeWidth={1.6} />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-[#0C3D36]">{label}</p>
+                      <p className="text-base text-[#1f2d2b]">{value}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div className="flex items-start gap-3 rounded-2xl bg-[#f8f9f8] p-4 text-sm text-[#0C3D36]">
+                <span className="mt-0.5">
+                  <Info className="h-4 w-4" />
+                </span>
+                <p>{HOUSE_RULES_NOTE}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {showAllModal && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-[32px] bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,0.25)]">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <h3 className="text-2xl font-semibold text-[#0C3D36]">Reviews</h3>
+              <button
+                type="button"
+                className="text-2xl text-gray-400 hover:text-gray-600"
+                onClick={() => setShowAllModal(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-2">
+              {(reviewsPayload.items || []).map((review) => renderModalReviewCard(review))}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
